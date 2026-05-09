@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum HabitFrequency {
+  daily
+  weekly
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  habits       Habit[]
+  tags         Tag[]
+  logs         TrackingLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Habit {
+  id           String        @id @default(cuid())
+  userId       String
+  title        String
+  description  String?
+  frequency    HabitFrequency
+  reminderTime String?
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags         HabitTag[]
+  logs         TrackingLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  userId    String
+  name      String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habits    HabitTag[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([userId, name], name: "userId_name")
+  @@index([userId])
+}
+
+model HabitTag {
+  habitId String
+  tagId   String
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, tagId])
+}
+
+model TrackingLog {
+  id            String   @id @default(cuid())
+  habitId       String
+  userId        String
+  completedDate DateTime @db.Date
+  habit         Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([habitId, completedDate], name: "habitId_completedDate")
+  @@index([userId])
+  @@index([habitId])
+}
